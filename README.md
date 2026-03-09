@@ -141,21 +141,6 @@ Raw data is not tracked in git due to size (~140 MB total). Run `python main.py 
 - Injury reports: Official NBA daily injury reports (PDF)
 - Historical injuries: [Kaggle NBA Injury Stats](https://www.kaggle.com/datasets/loganlauton/nba-injury-stats-1951-2023)
 
-## Citation
-
-If you use this code or data, please cite:
-
-```bibtex
-@article{yu2026loadmanagement,
-  title={The Load Management Paradox: A Marginal Structural Model
-         for Causal Inference on {NBA} Injury Risk},
-  author={Yu, Yue and Hu, Guanyu},
-  journal={Annals of Applied Statistics},
-  year={2026},
-  note={Under review}
-}
-```
-
 ## License
 
 MIT
