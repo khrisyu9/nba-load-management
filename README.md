@@ -2,10 +2,6 @@
 
 **A Marginal Structural Model for Causal Inference on NBA Injury Risk**
 
-Yue Yu (Indiana University) and Guanyu Hu (Michigan State University)
-
-Paper: [AOAS submission](paper/aoas/main.tex)
-
 ## What this project does
 
 Naive survival models applied to NBA game-log data yield a paradox: players with more recent minutes appear *less* likely to be injured. We show this is an artifact of the **healthy-worker survivor effect**---only healthy players take the court, so conditioning on game participation creates collider bias.
