@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+build/
+dist/
+wheels/
+*.egg-info/
+*.egg
+
+# Virtual environments
+.venv/
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Data (too large for git; regenerate via pipeline)
+data/raw/
+data/processed/
+data/external/
+
+# LaTeX auxiliary files
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+
+# Paper build artifacts and backups
+paper/arxiv/main.pdf
+paper/aoas/main.pdf
+paper/aoas/supplement.pdf
+paper/*_upload.zip
+
+# Claude Code project files
+.claude/
+
+# Downloaded reference PDFs (copyrighted)
+Papers/
+
+# AOAS template sample/boilerplate files (not our work)
+paper/aoas/aoas-sample.*
+paper/aoas/aoas-template.tex
+paper/aoas/figure1.*
+paper/aoas/LICENSE
+paper/aoas/README.md
+paper/aoas/_config.yml
+paper/aoas/acmtrans-ims.bst
+
+# Pre-executed notebook (large, regenerable)
+notebooks/10_marginal_structural_executed.ipynb
+
+# Internal backups
+paper/arxiv/main_v2_backup.tex
+
+# Old root-level reference files (current ones live in paper/*)
+references.bib
+references_additional.bib
+
+# Misc
+temp/
+*.tmp
+uv.lock

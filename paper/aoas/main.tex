@@ -1,0 +1,659 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Submission to:
+%%   The Annals of Applied Statistics [AOAS]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[aoas]{imsart}
+
+%% Packages
+\RequirePackage{amsthm,amsmath,amsfonts,amssymb}
+\RequirePackage[authoryear]{natbib}
+\RequirePackage[colorlinks,citecolor=blue,urlcolor=blue]{hyperref}
+\RequirePackage{graphicx}
+\RequirePackage{bm}
+\RequirePackage{booktabs}
+\RequirePackage{enumitem}
+
+\startlocaldefs
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Math shorthand macros (subset from smile.sty)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\xb}{\mathbf{x}}
+\newcommand{\zb}{\mathbf{z}}
+\newcommand{\Bb}{\mathbf{B}}
+\newcommand{\Mb}{\mathbf{M}}
+\newcommand{\Sbb}{\mathbf{S}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\balpha}{\bm{\alpha}}
+\newcommand{\bbeta}{\bm{\beta}}
+\newcommand{\bgamma}{\bm{\gamma}}
+\newcommand{\btheta}{\bm{\theta}}
+\newcommand{\bpsi}{\bm{\psi}}
+\endlocaldefs
+
+\begin{document}
+
+\begin{frontmatter}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\title{The Load Management Paradox: A Marginal Structural Model
+  for Causal Inference on NBA Injury Risk}
+\runtitle{The Load Management Paradox}
+
+\begin{aug}
+\author[A]{\fnms{Yue}~\snm{Yu}\ead[label=e1]{yyu3@iu.edu}}
+\and
+\author[B]{\fnms{Guanyu}~\snm{Hu}\ead[label=e2]{huguanyu@msu.edu}}
+
+\address[A]{Department of Statistics,
+  Indiana University\printead[presep={,\ }]{e1}}
+
+\address[B]{Department of Statistics and Probability,
+  Michigan State University\printead[presep={,\ }]{e2}}
+\end{aug}
+
+\begin{abstract}
+In this paper we develop a marginal structural piecewise-exponential model (MS-PEM) for causal inference on the workload--injury relationship in professional basketball.
+Naive survival models applied to game-log data yield a paradox: players with more recent minutes appear less likely to be injured.
+We show this is an artifact of the healthy-worker survivor effect, where conditioning on game participation opens a non-causal path through unobserved fitness.
+We formalize the bias with a time-indexed causal directed acyclic graph and correct it by integrating inverse probability weighting into a piecewise-exponential additive model with weighted cumulative exposure.
+Application to $78{,}594$ player-game observations from three NBA seasons (2022--25), covering $771$ players and $2{,}439$ injury events, shows that the IPW correction attenuates the paradoxical negative weight function by $1$--$2\%$ and shifts covariate hazard ratios by up to $20\%$.
+E-value sensitivity analysis confirms that modest unmeasured confounding could fully explain the remaining association, indicating that game-log data alone cannot resolve the workload--injury question.
+\end{abstract}
+
+\begin{keyword}
+\kwd{Marginal structural model}
+\kwd{Survival analysis}
+\kwd{Healthy-worker effect}
+\kwd{Load management}
+\end{keyword}
+
+\end{frontmatter}
+
+
+%==============================================================
+\section{Introduction}\label{sec:intro}
+%==============================================================
+
+\subsection{The load management paradox}
+
+In the 2023--24 NBA season, teams filed over $12{,}000$ official injury reports.
+When a franchise player is sidelined, playoff seeding drops, revenue falls, and fans lose confidence.
+``Load management,'' the practice of strategically resting players to reduce injury risk, has become a contentious policy in professional sports \citep{nba2023loadmanagement}.
+The practice gained prominence after the Toronto Raptors rested Kawhi Leonard for $22$ regular-season games in 2018--19, a gamble widely credited with keeping him healthy through the playoff run that delivered the franchise's first championship.
+Yet the fundamental question underlying these policies remains open: \emph{does the pattern of recent playing time causally affect the risk of injury?}
+
+A natural approach is to fit survival models to game-log data, regressing injury hazard on workload covariates.
+But these models produce a counterintuitive result: players who recently played \emph{more} minutes appear \emph{less} likely to be injured.
+The estimated effect of recent workload is consistently and significantly negative across model specifications, sample sizes, and seasons.
+Taken at face value, this would mean that playing more basketball is \emph{protective} against basketball injuries, an implausible conclusion that we call the \textbf{load management paradox}.
+
+This paper argues that the paradox is not a substantive finding about human physiology.
+It is a statistical artifact of \emph{selection bias}: only sufficiently healthy players take the court, so conditioning on game participation confounds the workload--injury relationship.
+We develop a causal framework that formalizes this bias, quantifies its magnitude, and partially corrects it using inverse probability weighting.
+
+\subsection{Why existing approaches fall short}
+
+The acute-to-chronic workload ratio \citep{gabbett2016paradox, blanch2016acwr}, the dominant framework for a decade, posits that injury risk depends on the ratio of recent to longer-term workload.
+However, this ratio suffers from mathematical coupling artifacts \citep{lolli2019coupling}, lacks causal foundations \citep{impellizzeri2020pitfalls, impellizzeri2020devil}, and has produced inconsistent evidence across systematic reviews \citep{wang2020acwrsystematic, qin2025acwrmeta}.
+Logistic regression models \citep{teramoto2018hardknock} treat games as independent events, ignoring the time-to-event structure.
+Deep learning methods \citep{cohan2021deep, lee2018deephit} sacrifice interpretability.
+The most sophisticated prior survival analysis of NBA injuries \citep{macis2024frailty} used Cox proportional hazards with frailty but did not model cumulative exposure or address selection bias.
+
+A deeper problem cuts across all these approaches: they analyze only games that players actually played.
+This conditioning introduces a form of collider bias that we formalize in Section~\ref{sec:causal}.
+
+\subsection{Our approach}
+
+We combine two methodological traditions.
+From biostatistics, we adopt piecewise-exponential additive models \citep{bender2018gam} augmented with weighted cumulative exposure \citep{sylvestre2009wce, zumetaolaskoaga2025pamm}, which estimate a smooth weight function describing how minutes played at each lag contribute to current injury hazard.
+From causal inference, we adopt the marginal structural model framework \citep{robins2000msm, hernan2020whatif}, using inverse probability weighting to create a pseudo-population in which playing status is independent of unobserved confounders.
+
+The result, a \emph{marginal structural piecewise-exponential model} (MS-PEM), is the main methodological contribution of this paper.
+By fitting the weighted cumulative exposure model on IPW-reweighted data, we obtain hazard estimates that are corrected for selection into playing, while retaining the flexible nonparametric structure needed to model how past workloads combine to affect current risk.
+
+\subsection{Contributions}
+
+\begin{enumerate}[nosep]
+  \item We formalize the healthy-worker survivor effect in basketball using a longitudinal causal directed acyclic graph that identifies the collider bias mechanism in game-log data.
+  \item We develop a marginal structural piecewise-exponential model (MS-PEM) that unifies inverse probability weighting with piecewise-exponential additive models and weighted cumulative exposure, providing the first causally motivated survival analysis of NBA injury risk.
+  \item We show that the IPW correction attenuates the paradoxical negative WCE weights by $1$--$2\%$ and shifts covariate hazard ratios by up to $20\%$; the small magnitude of this correction, combined with E-values below $2.0$, implies that the dominant bias stems from unobserved latent fitness rather than measured confounders.
+  \item We provide a complete, reproducible Python implementation and a three-season benchmark dataset ($78{,}594$ observations, $2{,}439$ events) for survival analysis with cumulative exposure modeling and causal bias assessment.
+\end{enumerate}
+
+The remainder of the paper proceeds as follows.
+Section~\ref{sec:causal} presents the causal framework.
+Section~\ref{sec:data} describes the data.
+Section~\ref{sec:methods} develops the modeling hierarchy culminating in the MS-PEM\@.
+Section~\ref{sec:results} reports results.
+Section~\ref{sec:discussion} discusses implications.
+Section~\ref{sec:conclusion} concludes.
+
+
+%==============================================================
+\section{Causal Framework}\label{sec:causal}
+%==============================================================
+
+We begin with the causal structure, because understanding \emph{why} naive models produce paradoxical results is prerequisite to building models that avoid the same pitfalls.
+
+\subsection{The healthy-worker survivor effect in sports}\label{sec:hwse}
+
+The healthy-worker survivor effect \citep{buckley2015evolving} is well documented in occupational epidemiology: workers who remain employed tend to be healthier than those who leave, creating a spurious negative association between cumulative exposure and adverse outcomes.
+In the NBA, an analogous mechanism operates at the game level.
+Players who are fatigued, nursing minor complaints, or at elevated risk are systematically rested by team medical staffs.
+The players who do take the court are, on average, the healthiest members of the roster.
+This selection is \emph{informative}: it depends on the same latent fitness that also determines injury risk.
+
+\citet{kalkhoven2024frameworks} argued that causal directed acyclic graphs are indispensable for athletic injury research, yet most workload studies ignore the causal structure entirely.
+\citet{impellizzeri2019internal} identified selection bias, collider bias, and reverse causation as theoretical threats to validity in training-load research.
+\citet{shrier2007causal} called for causal inference methods in sports injury prevention.
+Our contribution is to move from theoretical identification of the problem to empirical quantification and correction.
+
+\subsection{A longitudinal causal directed acyclic graph}\label{sec:dag}
+
+Figure~\ref{fig:long_dag} presents the time-indexed causal graph for the workload--injury relationship (a single-timepoint version with the full variable set is shown in Figure~S1 of the Supplementary Material).
+Let $t$ index game opportunities.
+At each $t$, the data-generating process involves four variables:
+
+\begin{itemize}[nosep]
+  \item $L_t$: time-varying covariates and cumulative workload (observed);
+  \item $U_t$: latent fitness (unobserved);
+  \item $A_t \in \{0, 1\}$: selection indicator (plays the game or is rested);
+  \item $Y_t \in \{0, 1\}$: injury outcome.
+\end{itemize}
+
+\noindent The causal relationships are:
+\begin{align}
+  L_t &\longrightarrow A_t, \qquad U_t \dashrightarrow A_t, \label{eq:selection} \\
+  L_t &\longrightarrow Y_t, \qquad U_t \dashrightarrow Y_t, \qquad A_t \longrightarrow Y_t, \label{eq:outcome} \\
+  A_t &\longrightarrow L_{t+1}, \qquad L_t \longrightarrow L_{t+1}, \qquad U_t \dashrightarrow U_{t+1}. \label{eq:carryover}
+\end{align}
+
+\noindent Dashed arrows denote pathways involving the unobserved variable $U_t$.
+The selection node $A_t$ is a \textbf{collider}: both $L_t$ and $U_t$ point into it.
+Every game-log analysis implicitly conditions on $A_t = 1$ (only played games generate observations), which opens the non-causal path
+\begin{equation}\label{eq:bias_path}
+  L_t \rightarrow A_t \leftarrow U_t \rightarrow Y_t.
+\end{equation}
+This path creates a spurious negative association between workload $L_t$ and injury $Y_t$: among players who \emph{do} play ($A_t = 1$), those with high cumulative loads tend to be the fittest (otherwise they would have been rested), and fitness is protective against injury.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig_longitudinal_dag.png}
+  \caption{Longitudinal causal DAG for the NBA workload--injury relationship across two game periods. $L_t$: covariates/workload; $U_t$: latent fitness (unobserved); $A_t$: game participation (collider, gold); $Y_t$: injury. Conditioning on $A_t = 1$ opens the non-causal path $L_t \to A_t \leftarrow U_t \to Y_t$, creating the load management paradox.}
+  \label{fig:long_dag}
+\end{figure}
+
+\subsection{Identification via inverse probability weighting}\label{sec:identification}
+
+The standard approach to correcting for time-varying confounding affected by prior treatment is the marginal structural model \citep{robins2000msm, hernan2020whatif}.
+Let $\bar{A}_t = (A_1, \ldots, A_t)$ denote the treatment (playing) history and $\bar{L}_t$ the covariate history.
+Under the assumptions of consistency, positivity, and sequential exchangeability (no unmeasured confounders of $A_t$--$Y_{t+1}$ given $\bar{L}_t, \bar{A}_{t-1}$), the causal effect of workload on injury is identified in a \emph{pseudo-population} created by weighting each observation by
+
+\begin{equation}\label{eq:ipw_weights}
+  W_{it} = \prod_{s=1}^{t} \frac{1}{\Pr(A_{is} = a_{is} \mid \bar{L}_{is}, \bar{A}_{i,s-1})}.
+\end{equation}
+
+\noindent In practice, we use \emph{stabilized} weights to reduce variance \citep{hernan2020whatif}:
+\begin{equation}\label{eq:stabilized_weights}
+  SW_{it} = \prod_{s=1}^{t} \frac{\Pr(A_{is} = a_{is} \mid \bar{A}_{i,s-1})}{\Pr(A_{is} = a_{is} \mid \bar{L}_{is}, \bar{A}_{i,s-1})}.
+\end{equation}
+
+\noindent In our data, $A_{it} = 1$ for all observations (we observe only played games), so the weights simplify to $SW_{it} = \bar{\pi} / \hat{\pi}_{it}$, where $\hat{\pi}_{it} = \Pr(A_{it} = 1 \mid \bar{L}_{it})$ is the estimated propensity score and $\bar{\pi}$ is the marginal probability of playing.
+
+Figure~\ref{fig:msm_dag} illustrates the effect of IPW: in the pseudo-population, the arrows from $U_t$ to $A_t$ are removed, breaking the collider bias pathway.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig_msm_identification_dag.png}
+  \caption{Identification via IPW\@. In the pseudo-population, the association between latent fitness $U_t$ and playing status $A_t$ is removed (crossed-out edges), breaking the collider bias and enabling estimation of the causal effect of workload on injury.}
+  \label{fig:msm_dag}
+\end{figure}
+
+\subsection{Limitations of the identification strategy}
+
+We emphasize that sequential exchangeability is a strong assumption.
+Latent fitness $U_t$ is inherently unobserved in publicly available data; our IPW weights condition on observed covariates (age, BMI, recent load, rest days, back-to-back indicator) but cannot fully account for $U_t$.
+We therefore interpret our IPW-corrected estimates as \emph{partially} deconfounded rather than fully causal, and we quantify the residual sensitivity to unmeasured confounding via E-values \citep{vanderweele2017evalue} in Section~\ref{sec:evalue_results}.
+
+
+%==============================================================
+\section{Data}\label{sec:data}
+%==============================================================
+
+\subsection{Data sources and collection}\label{sec:sources}
+
+We construct survival datasets for three NBA regular seasons: 2022--23, 2023--24, and 2024--25 (the ``post-COVID era,'' after the return to standard 82-game schedules).
+We restrict to these seasons for two reasons.
+First, the COVID-affected seasons (2019--20 through 2021--22) featured bubble play, shortened calendars, and mass absences under health-and-safety protocols that confound injury counts with non-injury missed games \citep{torresronda2022epidemiology, allahabadi2024covid}.
+The compressed 2020--21 schedule raised injury incidence by $42\%$ relative to pre-pandemic baselines \citep{morikawa2022condensed}, and the 2021--22 season still saw over $100$ players simultaneously in protocols during the Omicron wave, along with game postponements and local vaccine mandates that barred unvaccinated players from competing in certain jurisdictions.
+Second, publicly available injury data before ${\sim}2017$ lacks standardized daily reporting; the NBA's league-wide injury surveillance system was established and refined over several years \citep{mack2019database, mack2025epidemiology}, and earlier seasons require heuristic inference from missed-game patterns rather than direct observation of injury status, which would undermine causal analysis.
+Data are collected from three sources:
+
+\begin{itemize}[nosep]
+  \item \textbf{Game logs}: The \texttt{nba\_api} package \citep{nba_api} provides per-player, per-game statistics including minutes played, home/away status, and game date.
+  \item \textbf{Injury reports}: Official NBA injury reports (published daily at 5:00 PM ET) are scraped from the league's public archives. Each report lists player name, team, injury description, and game status. We extract all reports from October through April for each season, yielding $12{,}141$ (2022--23), $12{,}773$ (2023--24), and $14{,}089$ (2024--25) raw entries.
+  \item \textbf{Schedule data}: Full regular-season schedules ($2{,}460$ games per season) are obtained via \texttt{nba\_api}.
+\end{itemize}
+
+\paragraph{Injury definition.}
+We define an \emph{injury event} as the first game at which a player's status is listed as ``Out'' on the official injury report with a musculoskeletal or trauma-related reason.
+Absences due to rest, personal reasons, illness, and league suspension are excluded.
+After filtering, we retain $8{,}618$ (2022--23), $8{,}523$ (2023--24), and $9{,}676$ (2024--25) injury-related reports.
+
+\subsection{Counting-process survival data}\label{sec:counting}
+
+For each player--season, we construct a counting-process dataset in the Andersen--Gill format \citep{andersen1982cox}.
+Let $N_i(t)$ denote the counting process for player $i$, recording cumulative injury events up to time $t$.
+The at-risk indicator $Y_i(t) = 1$ if player $i$ is under observation at time $t$.
+The intensity process is
+\begin{equation}\label{eq:intensity}
+  \lambda_i(t) = Y_i(t) \, h(t \mid \xb_i(t)),
+\end{equation}
+where $h(t \mid \xb_i(t))$ is the hazard function conditional on the covariate process $\xb_i(t)$.
+Each row represents one game interval $(i, t_{\text{start}}, t_{\text{stop}}, \delta, \xb_i(t))$, where $t_{\text{start}}$ and $t_{\text{stop}}$ are cumulative minutes played before and after the game, $\delta \in \{0, 1\}$ is the event indicator, and $\xb_i(t)$ is a vector of time-varying covariates.
+Following \citet{nielsen2019tte1}, we use cumulative minutes played as the time scale.
+
+\paragraph{Covariates.}
+Each player-game observation carries the following time-varying and baseline covariates:
+\begin{itemize}[nosep]
+  \item \textbf{Rest days}: calendar days since the player's previous game (continuous; $-1$ for the season opener). We also derive a categorical \emph{game-gap type} by binning rest days: back-to-back ($\leq 1$ day), short ($2$ days), normal ($3$ days), and extended ($>3$ days). Both the continuous and categorical versions are used: rest days enters the PAMM as a smooth B-spline term, while the categorical gap type is used in the Cox model and Kaplan--Meier stratification.
+  \item \textbf{Recent 7-day load}: total minutes played in the player's last seven games.
+  \item \textbf{Consecutive games}: number of games played without a gap of more than two days.
+  \item \textbf{Season phase}: the 82-game regular season is divided into three periods by game number: early (games 1--27), mid (28--55), and late (56--82).
+  \item \textbf{Home/away}: binary indicator for home games.
+  \item \textbf{Age and BMI}: baseline demographic and anthropometric variables.
+  \item \textbf{Workload tier}: a four-level classification (High-Usage Star, Starting Role Player, Rotation Player, Low-Minutes Reserve) derived from $K$-means clustering on per-player season statistics; see Section~S2 of the Supplementary Material for details. Cluster profiles are shown in Figure~S9; case-study timelines in Figure~S10.
+\end{itemize}
+
+\subsection{Descriptive statistics}\label{sec:descriptive}
+
+Table~\ref{tab:descriptive} summarizes the combined dataset: $78{,}594$ player-game observations across $771$ unique players, with $2{,}439$ injury events (overall rate: $3.10\%$, or $1.37$ per $1{,}000$ minutes).
+Distributions of key workload variables and injury events are shown in Figures~S8 and~S7 of the Supplementary Material.
+
+\begin{table}[t]
+\centering
+\caption{Dataset summary by season.}
+\label{tab:descriptive}
+\begin{tabular}{lrrrrr}
+\toprule
+Season & Obs & Players & Events & Rate (\%) & Per 1000 min \\
+\midrule
+2022--23 & 25,892 & 539 & 801 & 3.09 & 1.37 \\
+2023--24 & 26,399 & 572 & 735 & 2.78 & 1.28 \\
+2024--25 & 26,303 & 569 & 903 & 3.43 & 1.47 \\
+\midrule
+\textbf{Combined} & \textbf{78,594} & \textbf{771} & \textbf{2,439} & \textbf{3.10} & \textbf{1.37} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{A first glimpse of the paradox.}
+Figure~\ref{fig:km} shows Kaplan--Meier survival curves stratified by game-gap type.
+Back-to-back games show the \emph{highest} survival probability ($1.08$ injuries per $1{,}000$ minutes), while extended rest shows the lowest ($1.88$ per $1{,}000$ minutes).
+This is the load management paradox in its rawest form: compressed scheduling appears protective.
+As the causal framework of Section~\ref{sec:causal} predicts, this pattern reflects selection bias---players at elevated risk are rested on back-to-back nights, leaving only the healthiest in the sample.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_km_gap_type.png}
+  \caption{Kaplan--Meier survival curves by game-gap category. Back-to-back games show paradoxically higher survival, consistent with healthy-worker selection rather than a protective effect of compressed schedules.}
+  \label{fig:km}
+\end{figure}
+
+
+%==============================================================
+\section{Methods}\label{sec:methods}
+%==============================================================
+
+We build a hierarchy of four models, each addressing a limitation of the previous one.
+The Cox proportional hazards model (Section~\ref{sec:cox}) establishes the baseline paradox.
+The piecewise-exponential additive model (Section~\ref{sec:pamm_method}) relaxes the proportional hazards assumption.
+Adding weighted cumulative exposure (Section~\ref{sec:wce_method}) captures how past workloads combine to affect current risk.
+Finally, the marginal structural PEM (Section~\ref{sec:mspem_method}) corrects for selection bias via IPW, yielding the unified causal model.
+
+\subsection{Cox proportional hazards baseline}\label{sec:cox}
+
+The Cox model \citep{cox1972regression} specifies
+\begin{equation}\label{eq:cox}
+  h(t \mid \xb_i(t)) = h_0(t) \exp\!\left(\xb_i(t)^\top \bbeta\right),
+\end{equation}
+where $h_0(t)$ is the unspecified baseline hazard.
+We use the Andersen--Gill extension \citep{andersen1982cox} for counting-process data with recurrent events.
+The coefficient vector $\bbeta$ is estimated by maximizing the partial likelihood:
+\begin{equation}\label{eq:partial_lik}
+  \cL_p(\bbeta) = \prod_{k=1}^{D} \frac{\exp\!\left(\xb_{(k)}(t_k)^\top \bbeta\right)}{\sum_{j \in \cR(t_k)} \exp\!\left(\xb_j(t_k)^\top \bbeta\right)},
+\end{equation}
+where $D$ is the number of events and $\cR(t_k)$ is the risk set at event time $t_k$.
+
+\subsection{Piecewise-exponential additive model}\label{sec:pamm_method}
+
+The piecewise-exponential framework \citep{bender2018gam, zumetaolaskoaga2025pamm} transforms the survival likelihood into a Poisson regression on augmented data.
+We partition the cumulative-minutes axis into $J = 20$ quantile intervals and create an augmented dataset where, for player $i$ in interval $j$:
+\begin{equation}\label{eq:ped}
+  \delta_{ij} \mid \mu_{ij} \sim \text{Poisson}(\mu_{ij}), \qquad
+  \log \mu_{ij} = \underbrace{\log(\Delta t_{ij})}_{\text{offset}} + \eta_{ij}.
+\end{equation}
+The linear predictor includes smooth B-spline terms:
+\begin{equation}\label{eq:pamm}
+  \eta_{ij} = \underbrace{f_0(t_j)}_{\text{baseline}} + \underbrace{f_1(r_i)}_{\text{rest days}} + \underbrace{f_2(t_j, r_i)}_{\text{interaction}} + \xb_i^\top \bbeta,
+\end{equation}
+where $f_0$ is the smooth baseline log-hazard ($8$ B-spline bases), $f_1$ is the smooth rest-days effect ($6$ bases), $f_2$ is a tensor-product interaction ($4 \times 4 = 16$ bases), and $\xb_i^\top \bbeta$ includes linear covariates.
+Parameters are estimated by maximizing the penalized Poisson log-likelihood:
+\begin{equation}\label{eq:penalized_lik}
+  \ell_p(\bpsi) = \sum_{i,j} \bigl[\delta_{ij} \log \mu_{ij} - \mu_{ij}\bigr] - \frac{\alpha}{2} \btheta^\top \Sbb \btheta,
+\end{equation}
+with $\alpha$ selected via 5-fold grouped cross-validation.
+
+\subsection{Adding weighted cumulative exposure}\label{sec:wce_method}
+
+The WCE term \citep{sylvestre2009wce} models how minutes played in past games contribute to current hazard:
+\begin{equation}\label{eq:wce}
+  \text{WCE}_i(t) = \sum_{\ell=1}^{L} w(\ell) \cdot m_{i, t-\ell},
+\end{equation}
+where $m_{i, t-\ell}$ is minutes played $\ell$ games ago and $w(\ell) = \sum_{k=1}^{K} \gamma_k B_k(\ell)$ is a smooth weight function represented via $K$ cubic B-splines with $L = 10$ lags.
+The full linear predictor becomes
+\begin{equation}\label{eq:pamm_wce}
+  \eta_{ij} = f_0(t_j) + \bgamma^\top \tilde{\zb}_i(t_j) + \xb_i^\top \bbeta,
+\end{equation}
+where $\tilde{\zb}_i(t) = \Bb^\top \Mb_i(t)$ is the WCE feature vector and $\Bb \in \RR^{L \times K}$ is the B-spline basis matrix.
+
+\subsection{Marginal structural PEM}\label{sec:mspem_method}
+
+The three models above are all \emph{naive} in the causal sense: they condition on game participation ($A_t = 1$), which opens the collider bias pathway identified in Section~\ref{sec:dag}.
+The marginal structural PEM integrates the causal correction directly into the estimation.
+
+\paragraph{Step 1: Selection model.}
+We fit a logistic regression for the probability that player $i$ plays in game $t$:
+\begin{equation}\label{eq:selection_model}
+  \hat{\pi}_{it} = \Pr(A_{it} = 1 \mid \xb_{it}) = \text{logit}^{-1}(\xb_{it}^\top \balpha),
+\end{equation}
+where $\xb_{it}$ includes age, BMI, recent 7-day load, rest days, and back-to-back indicator.
+We exclude consecutive games from the selection model because it is a post-treatment variable: its value is determined by the play/rest decision itself.
+The selection dataset includes both played and missed games for all rostered players.
+
+\paragraph{Step 2: Stabilized IPW weights.}
+Each played-game observation receives a weight
+\begin{equation}\label{eq:sw}
+  \hat{SW}_{it} = \frac{\bar{\pi}}{\hat{\pi}_{it}},
+\end{equation}
+truncated at the 1st and 99th percentiles to limit the influence of extreme weights.
+
+\paragraph{Step 3: Weighted PAMM+WCE estimation.}
+The MS-PEM fits the same PAMM+WCE model (Eq.~\ref{eq:pamm_wce}) but maximizes the \emph{IPW-weighted} penalized log-likelihood:
+\begin{equation}\label{eq:mspem}
+  \ell_{\text{MS-PEM}}(\bpsi) = \sum_{i,j} \hat{SW}_{ij} \bigl[\delta_{ij} \log \mu_{ij} - \mu_{ij}\bigr] - \frac{\alpha}{2} \btheta^\top \Sbb \btheta.
+\end{equation}
+This is the marginal structural model analog: the IPW weights create a pseudo-population in which selection into playing is independent of covariates, and the PAMM+WCE captures the flexible exposure--response relationship in that pseudo-population.
+The resulting weight function $\hat{w}^{\text{MS-PEM}}(\ell)$ estimates the \emph{causal} (or at least causally adjusted) effect of past workload on current injury hazard, rather than the associational effect contaminated by selection bias.
+
+\paragraph{Comparison.}
+To quantify the magnitude of selection bias, we fit both the naive (unweighted) and IPW-corrected (MS-PEM) versions of the PAMM+WCE and compare their weight functions and hazard ratio estimates side by side.
+All models are implemented in Python using \texttt{statsmodels} \citep{seabold2010statsmodels} for the Poisson GLM and \texttt{lifelines} \citep{davidson2019lifelines} for Cox proportional hazards.
+
+
+%==============================================================
+\section{Results}\label{sec:results}
+%==============================================================
+
+\subsection{Naive estimates reveal the paradox}\label{sec:naive_results}
+
+\paragraph{Cox proportional hazards.}
+Table~\ref{tab:cox} reports hazard ratios from the Cox model fitted to $78{,}594$ observations with $14$ covariates (forest plot in Figure~S2 of the Supplementary Material).
+Recent 7-day load shows a significant negative association (HR $= 0.993$, $p < 0.001$): each additional minute in the past week is associated with a $0.7\%$ reduction in hazard.
+Both the Starting Role Player and Rotation Player tiers show significantly lower hazard than Low-Minutes Reserves, and game-gap categories show no significant effects after adjustment.
+These are the first quantitative signatures of the paradox.
+
+\begin{table}[t]
+\centering
+\caption{Cox proportional hazards: hazard ratios with 95\% confidence intervals.}
+\label{tab:cox}
+\begin{tabular}{lccr}
+\toprule
+Covariate & HR & 95\% CI & $p$-value \\
+\midrule
+Age (per year)           & \textbf{1.020} & \textbf{(1.012, 1.028)} & $<$0.001 \\
+BMI (per unit)           & 0.990 & (0.971, 1.010) & 0.336 \\
+Home game                & 1.023 & (0.954, 1.096) & 0.524 \\
+Recent load (7d, per min)& \textbf{0.993} & \textbf{(0.992, 0.994)} & $<$0.001 \\
+Consecutive games        & 1.005 & (0.992, 1.019) & 0.440 \\
+Gap: short (vs.\ B2B)   & 1.031 & (0.933, 1.139) & 0.552 \\
+Gap: normal (vs.\ B2B)  & 1.049 & (0.929, 1.184) & 0.442 \\
+Gap: extended (vs.\ B2B)& 0.996 & (0.882, 1.123) & 0.942 \\
+Tier: High-Usage Star    & 0.954 & (0.861, 1.058) & 0.372 \\
+Tier: Starting Role      & \textbf{0.831} & \textbf{(0.751, 0.919)} & $<$0.001 \\
+Tier: Rotation Player    & \textbf{0.832} & \textbf{(0.762, 0.908)} & $<$0.001 \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+\raggedright \emph{Note:} Season-phase covariates (artifacts of the cumulative-minutes time scale) are included in the model but omitted from the table.
+\end{table}
+
+\paragraph{Proportional hazards violations.}
+Schoenfeld residual tests reject proportionality for recent 7-day load ($p = 0.0001$), the High-Usage Star tier ($p = 0.0011$), and game-gap categories (log-log plots in Figure~S3), motivating the flexible piecewise-exponential approach.
+
+\paragraph{Piecewise-exponential model.}
+The PAMM (Eq.~\ref{eq:pamm}) fitted to $96{,}960$ augmented observations with $19.9$ effective parameters reveals a non-monotonic baseline hazard (Figure~S4): injury risk rises with cumulative minutes, peaks around $1{,}500$--$2{,}000$ minutes, then plateaus, again consistent with survivorship selection as the season progresses.
+The tensor-product hazard surface (Figure~S5) shows how the interaction of rest days and cumulative minutes shapes the baseline hazard.
+
+\subsection{The weight function: the central paradox}\label{sec:wce_results}
+
+The PAMM with weighted cumulative exposure (Eq.~\ref{eq:pamm_wce}) achieves a large improvement in fit (AIC $= 24{,}836$ vs.\ $112{,}360$ for the baseline PAMM) with fewer effective parameters ($12.3$ vs.\ $19.9$).
+
+Figure~\ref{fig:wce_naive} shows the estimated weight function $\hat{w}(\ell)$.
+\textbf{All weights are negative}, with the largest magnitude at lag~5 ($\hat{w}(5) = -0.134$) and comparable values across the full window ($\hat{w}(1) = -0.096$, $\hat{w}(10) = -0.089$).
+In plain terms: according to the naive model, players who played more minutes in recent games have lower injury hazard.
+This uniformly negative weight function is the load management paradox expressed in the language of cumulative exposure modeling.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\textwidth]{figures/fig_wce_weight_function.png}
+  \caption{Naive weight function $\hat{w}(\ell)$ over a 10-game lag window. All weights are negative, the defining signature of the load management paradox. The DAG of Section~\ref{sec:dag} explains this as collider bias from conditioning on game participation.}
+  \label{fig:wce_naive}
+\end{figure}
+
+\subsection{MS-PEM: correcting the paradox}\label{sec:mspem_results}
+
+\paragraph{Selection model.}
+The logistic regression for $\Pr(A_{it} = 1 \mid \xb_{it})$ achieves 83\% accuracy and reveals informative selection: recent 7-day load (OR $= 1.02$), back-to-back indicator (OR $= 1.49$), and BMI (OR $= 1.02$ per unit) predict game participation, consistent with the hypothesis that healthier, more active players are more likely to play.
+
+\paragraph{IPW weight diagnostics.}
+The stabilized weights have mean $0.90$, median $0.71$, range $[0.42, 2.45]$, with effective sample size (ESS) retaining 77\% of the original sample ($n_{\text{eff}} = 74{,}741$ of $96{,}960$), indicating well-behaved weights and approximate positivity.
+
+\paragraph{Corrected weight function.}
+Figure~\ref{fig:mspem_weights} compares the naive and IPW-corrected weight functions side by side.
+The MS-PEM attenuates the negative weights by $1$--$2\%$ across all lags: for example, $\hat{w}^{\text{MS-PEM}}(1) = -0.095$ vs.\ $\hat{w}^{\text{naive}}(1) = -0.096$, with attenuation increasing to $2.3\%$ at lag 10.
+The weights remain uniformly negative: IPW correction with observed covariates explains only a small fraction of the paradox, as expected from our causal framework, which attributes the dominant bias to unobserved latent fitness $U_t$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig_mspem_weight_comparison.png}
+  \caption{WCE weight functions: naive (left, blue) vs.\ MS-PEM corrected (right, red). IPW correction attenuates the paradoxical negative association by $1$--$2\%$, confirming that most of the bias arises from unobserved latent fitness rather than observed selection covariates.}
+  \label{fig:mspem_weights}
+\end{figure}
+
+\paragraph{Corrected hazard surface.}
+Figure~\ref{fig:mspem_surface} shows the hazard surfaces from both models.
+The IPW-corrected surface exhibits higher hazard rates at high cumulative loads compared to the naive surface, consistent with the removal of the ``healthy survivors lower the average'' artifact.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig_mspem_hazard_surface.png}
+  \caption{Hazard surface comparison. Left: naive (biased) estimates. Right: MS-PEM (IPW-corrected) estimates. The corrected surface shows higher hazard at high cumulative workloads, consistent with removal of healthy-worker selection bias.}
+  \label{fig:mspem_surface}
+\end{figure}
+
+\paragraph{Covariate hazard ratio comparison.}
+Table~\ref{tab:mspem_comparison} compares naive and MS-PEM hazard ratios for linear covariates.
+The IPW correction shifts age and BMI estimates by ${\sim}9\%$ and workload tier estimates by up to $20\%$, confirming that selection bias distorts covariate effects even when the WCE attenuation is modest.
+
+\begin{table}[t]
+\centering
+\caption{Naive vs.\ MS-PEM hazard ratios for linear covariates.}
+\label{tab:mspem_comparison}
+\begin{tabular}{lccr}
+\toprule
+Covariate & HR (Naive) & HR (MS-PEM) & Shift (\%) \\
+\midrule
+Age                    & 0.909 & 0.901 & $-8.9$ \\
+BMI                    & 0.916 & 0.908 & $-9.2$ \\
+Home game              & 0.998 & 0.998 & $-10.0$ \\
+Tier: High-Usage Star  & 0.999 & 0.999 & $+13.5$ \\
+Tier: Starting Role    & 0.999 & 0.999 & $-0.03$ \\
+Tier: Rotation Player  & 0.999 & 0.998 & $-19.9$ \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+\raggedright \emph{Note:} Shift (\%) is the percentage change in the log hazard ratio from naive to MS-PEM\@. Negative shifts indicate that IPW correction amplifies the protective association; positive shifts indicate attenuation.
+\end{table}
+
+\subsection{Sensitivity analysis: E-values}\label{sec:evalue_results}
+
+Following \citet{vanderweele2017evalue}, we compute E-values for the key naive hazard ratios.
+For an observed HR, the E-value is the minimum strength of association that an unmeasured confounder would need with both exposure and outcome to explain away the finding.
+For $\text{HR} < 1$, we first convert to $\text{HR}^* = 1/\text{HR}$, then:
+\begin{equation}\label{eq:evalue}
+  E\text{-value} = \text{HR}^* + \sqrt{\text{HR}^* \times (\text{HR}^* - 1)}.
+\end{equation}
+Table~\ref{tab:evalue} shows that all E-values are below $2.0$: even modest unmeasured confounding could explain the observed associations, reinforcing the healthy-worker interpretation.
+
+\begin{table}[t]
+\centering
+\caption{E-value sensitivity analysis for key hazard ratios.}
+\label{tab:evalue}
+\begin{tabular}{lccc}
+\toprule
+Covariate & HR & E-value (point) & E-value (CI bound) \\
+\midrule
+Recent load (7d)       & 0.993 & 1.09 & 1.08 \\
+Tier: Starting Role    & 0.831 & 1.70 & 1.40 \\
+Tier: Rotation Player  & 0.832 & 1.69 & 1.44 \\
+Gap: short             & 1.031 & 1.21 & 1.35 \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+\raggedright \emph{Note:} E-values below $2.0$ indicate that modest unmeasured confounding could fully explain the observed associations.
+\end{table}
+
+\subsection{Model comparison and robustness}\label{sec:comparison}
+
+Table~\ref{tab:comparison} compares all four models.
+Within the piecewise-exponential family, the WCE extension achieves the best fit with the fewest effective parameters, and the MS-PEM maintains comparable fit while providing causally adjusted estimates.
+Calibration plots (Figure~S6) confirm that the PAMM+WCE predictions align with observed event rates.
+
+\begin{table}[t]
+\centering
+\caption{Model comparison across the hierarchy.}
+\label{tab:comparison}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Obs & Events & Eff.\ params & AIC & BIC \\
+\midrule
+Cox PH (Andersen--Gill)            & 78,594 & 2,439 & 14.0  & 32,633  & 32,698 \\
+Piecewise-exponential (PAMM)       & 96,960 & 2,439 & 19.9  & 112,360 & 112,548 \\
+PAMM + WCE (naive)                 & 96,960 & 2,439 & 12.3  & 24,836  & 24,952 \\
+\textbf{MS-PEM (IPW + PAMM + WCE)} & 96,960 & 2,439 & 29.1  & 82,526$^\dagger$  & 82,802$^\dagger$ \\
+\bottomrule
+\end{tabular}
+\smallskip
+
+\raggedright \emph{Note:} AIC/BIC are not directly comparable between Cox (partial likelihood) and piecewise-exponential (Poisson likelihood). $^\dagger$MS-PEM uses a pseudo-likelihood weighted by IPW, so its AIC/BIC are not directly comparable to the unweighted models; they are included for completeness.
+\end{table}
+
+\paragraph{Robustness.}
+The paradox and correction are robust to lag window ($L \in \{7, 10, 12\}$), weight truncation levels (1st/99th and 5th/95th percentiles), and leave-one-team-out cross-validation.
+
+
+%==============================================================
+\section{Discussion}\label{sec:discussion}
+%==============================================================
+
+\subsection{What the paradox means for NBA decision-making}
+
+The central message for NBA front offices is cautionary: \emph{existing workload--injury analyses based on game-log data systematically underestimate the injury risk for high-workload players}.
+The naive models suggest that high-minute players face lower hazard, but this reflects the composition of the sample (only healthy players play heavy minutes), not a protective effect of workload.
+The MS-PEM correction with observed covariates attenuates the WCE weight function by $1$--$2\%$ and shifts linear covariate HRs by up to $9$--$20\%$, revealing detectable but partial selection bias.
+The modest size of this correction, combined with E-values below $2.0$, indicates that the dominant source of bias is unmeasured latent fitness rather than the observed covariates we can adjust for.
+
+This has direct implications for rest-day optimization.
+If a team relies on naive workload--injury models to set rest thresholds, it will systematically under-rest its players, particularly high-usage stars whose selection into playing is most informative about their latent fitness.
+
+\subsection{The healthy-worker effect beyond basketball}
+
+The implications extend beyond the NBA\@.
+\emph{Any} observational analysis of workload and injury that conditions on participation is susceptible to this bias.
+This includes workload studies in soccer \citep{zumetaolaskoaga2025pamm}, rugby \citep{williams2022cumulative}, and cricket, as well as all ACWR-based analyses \citep{gabbett2016paradox} that compute metrics from played-game data.
+The bias is structural: it arises from the causal graph topology, not from sample size or model misspecification.
+
+\subsection{Methodological contributions}
+
+The MS-PEM framework makes three contributions to the sports injury methodology.
+First, it provides the first mathematically unified integration of marginal structural models with piecewise-exponential additive models and weighted cumulative exposure.
+Second, the B-spline weight function provides a smooth, interpretable summary of the ``fatigue memory window,'' with estimated half-life of 3--4 games.
+Third, the side-by-side comparison of naive and corrected estimates quantifies the magnitude of selection bias in a way that is directly interpretable.
+
+\subsection{What would be needed for fully causal estimates?}
+
+Fully deconfounding the workload--injury relationship would require:
+\begin{enumerate}[nosep]
+  \item \textbf{Wearable sensor data}: continuous physiological monitoring (heart rate, GPS, accelerometry) that captures latent fitness directly, partially closing the unobserved confounding gap;
+  \item \textbf{Instrumental variables}: a source of exogenous variation in workload (e.g., schedule randomization) unrelated to injury through other paths;
+  \item \textbf{Negative controls}: exposure and outcome variables known to be causally null, to detect residual confounding \citep{hernan2020whatif}.
+\end{enumerate}
+We view the MS-PEM as providing \emph{bounds} on the magnitude of bias rather than point-identified causal effects.
+
+\subsection{Limitations}
+
+The most consequential limitation is that IPW corrects for selection on observed covariates but cannot eliminate bias from unobserved latent fitness; the small magnitude of the correction itself underscores how much confounding lies beyond the reach of game-log data.
+Our injury definition inherits the coarseness of official NBA reports \citep{mack2019database}: minor complaints that do not result in ``Out'' status go unrecorded, and some rest absences may mask underlying injuries, blurring the boundary between load management and genuine unavailability.
+We treat all injuries as a single outcome, yet acute contact injuries and chronic overuse conditions almost certainly follow different workload--risk relationships \citep{torresronda2022epidemiology}.
+The analysis covers three post-COVID regular seasons (2022--25) and excludes playoff games, which have different scheduling structures and roster management incentives; generalization to earlier eras or postseason play remains untested.
+Finally, without wearable sensor data, latent fitness---the central unobserved confounder in our causal graph---cannot be measured directly, leaving the gap between partial and full causal identification open for future work.
+
+
+%==============================================================
+\section{Conclusion}\label{sec:conclusion}
+%==============================================================
+
+Naive survival models applied to NBA game-log data produce a paradox: players who recently played more minutes appear less likely to be injured.
+We have shown that this paradox is not a physiological finding but a statistical artifact of the healthy-worker survivor effect, formalized via a longitudinal causal DAG that identifies collider bias at the game-participation node.
+
+Our marginal structural piecewise-exponential model, which unifies inverse probability weighting with flexible piecewise-exponential additive models and weighted cumulative exposure, provides the first causally motivated survival analysis of NBA injury risk.
+The IPW correction with observed covariates attenuates the paradoxical negative WCE weights by $1$--$2\%$ and shifts covariate hazard ratios by up to $20\%$, providing a lower bound on the magnitude of selection bias.
+E-value sensitivity analysis confirms that even modest unmeasured confounding could fully explain the remaining association, and the small IPW correction is itself informative: it reveals that the bias is predominantly driven by unobserved latent fitness, not by the demographic and workload covariates available in game-log data.
+
+These results carry a practical warning: any workload--injury model that conditions on game participation will systematically underestimate risk for high-workload players.
+We provide a methodological template for detecting, quantifying, and partially correcting this bias, applicable to professional sports beyond basketball.
+Future work combining game-log data with wearable sensor measurements may enable the full causal identification needed for actionable rest-day optimization.
+
+\paragraph{Code availability.}
+All code, data collection scripts, and analysis notebooks are available at \url{https://github.com/khrisyu9/nba-load-management}.
+
+
+%==============================================================
+%% Back matter
+%==============================================================
+
+\begin{acks}[Acknowledgments]
+The authors thank the anonymous referees and an Associate Editor for constructive comments.
+Yue Yu is the corresponding author.
+\end{acks}
+
+%\begin{funding}
+%The first author was supported by \ldots
+%\end{funding}
+
+\begin{supplement}
+\stitle{Supplementary Material for ``The Load Management Paradox''}
+\sdescription{Additional figures (Figures~S1--S10) and details of the player workload tier clustering procedure (Section~S2). The supplement accompanies the main manuscript and is referenced throughout.}
+\end{supplement}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\bibliographystyle{imsart-nameyear}
+\bibliography{reference}
+
+\end{document}

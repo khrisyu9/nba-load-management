@@ -1,0 +1,142 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Supplementary Material for:
+%%   The Load Management Paradox
+%%   The Annals of Applied Statistics [AOAS]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[aoas]{imsart}
+
+%% Packages
+\RequirePackage{amsthm,amsmath,amsfonts,amssymb}
+\RequirePackage[authoryear]{natbib}
+\RequirePackage[colorlinks,citecolor=blue,urlcolor=blue]{hyperref}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs}
+\RequirePackage{enumitem}
+
+\startlocaldefs
+%% S-prefix numbering for supplement
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\endlocaldefs
+
+\begin{document}
+
+\begin{frontmatter}
+\title{Supplementary Material for ``The Load Management Paradox:
+  A Marginal Structural Model for Causal Inference on NBA Injury Risk''}
+\runtitle{Supplement: Load Management Paradox}
+
+\begin{aug}
+\author[A]{\fnms{Yue}~\snm{Yu}\ead[label=e1]{yyu3@iu.edu}}
+\and
+\author[B]{\fnms{Guanyu}~\snm{Hu}\ead[label=e2]{huguanyu@msu.edu}}
+
+\address[A]{Department of Statistics,
+  Indiana University\printead[presep={,\ }]{e1}}
+
+\address[B]{Department of Statistics and Probability,
+  Michigan State University\printead[presep={,\ }]{e2}}
+\end{aug}
+
+\end{frontmatter}
+
+This document provides supplementary figures and methodological details for the main manuscript.
+All figure and section numbers are prefixed with ``S'' to distinguish them from the main text.
+
+
+%==============================================================
+\section{Additional Figures}\label{app:figures}
+%==============================================================
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_dag.png}
+  \caption{Single-timepoint causal DAG for the workload--injury relationship, showing the full set of observed and unobserved variables. The ``Playing'' node is a collider.}
+  \label{fig:dag_full}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_cox_forest.png}
+  \caption{Forest plot of Cox proportional hazards ratios with 95\% confidence intervals.}
+  \label{fig:forest}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_loglog_ph_check.png}
+  \caption{Log-log survival plots by game-gap type, showing violation of the proportional hazards assumption.}
+  \label{fig:loglog}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_pamm_baseline_hazard.png}
+  \caption{Smooth baseline hazard from the piecewise-exponential model. The non-monotonic shape reflects both fatigue accumulation and survivorship selection.}
+  \label{fig:baseline}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_pamm_hazard_surface.png}
+  \caption{Hazard surface from the tensor-product interaction of rest days and cumulative minutes in the PAMM baseline model.}
+  \label{fig:surface}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_model_calibration.png}
+  \caption{Calibration plot comparing predicted and observed event rates by decile.}
+  \label{fig:calibration}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_event_distribution.png}
+  \caption{Distribution of injury events by position, season phase, and gap type.}
+  \label{fig:event_dist}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_workload_dist.png}
+  \caption{Distribution of key workload variables across the combined dataset.}
+  \label{fig:workload}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_cluster_radar.png}
+  \caption{Player workload cluster profiles.}
+  \label{fig:cluster}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_player_timelines.png}
+  \caption{Season timelines for five case-study players across three seasons.}
+  \label{fig:timelines}
+\end{figure}
+
+
+%==============================================================
+\section{Player Workload Tier Clustering}\label{app:clustering}
+%==============================================================
+
+Players are classified into workload tiers using the following pipeline, applied separately to each season's game logs:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Feature aggregation.} For each player with at least $10$ games, we compute $14$ per-season summary statistics spanning five domains: \emph{volume} (mean minutes, field-goal attempts, rebounds, personal fouls per game), \emph{availability} (games played, fraction of games with $\geq 30$ minutes), \emph{usage} (usage rate), \emph{playmaking} (mean assists), \emph{defense/physicality} (mean steals, blocks, offensive rebounds, free-throw attempts), and \emph{efficiency} (true shooting percentage).
+  \item \textbf{Standardization and PCA.} Features are $z$-scored, then reduced via principal component analysis \citep{jolliffe2016pca} retaining $85\%$ of total variance.
+  \item \textbf{$K$-means clustering.} We fit $K$-means \citep{lloyd1982kmeans} on the PCA scores for $k \in \{3, \ldots, 7\}$ and select the $k$ maximizing the silhouette score \citep{rousseeuw1987silhouettes}. All three seasons yield $k = 4$.
+  \item \textbf{Labeling.} Clusters are ranked by centroid mean minutes and assigned interpretable names: \emph{High-Usage Star} (highest minutes and usage rate), \emph{Starting Role Player}, \emph{Rotation Player}, and \emph{Low-Minutes Reserve}. Players with fewer than $10$ games are assigned to the Low-Minutes Reserve tier by default.
+\end{enumerate}
+
+\noindent Figure~\ref{fig:cluster} shows the normalized centroid profiles for the four tiers.
+
+\bibliographystyle{imsart-nameyear}
+\bibliography{reference}
+
+\end{document}
